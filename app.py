@@ -92,6 +92,12 @@ st.markdown(
         color: #F8FAFC !important;
         border-color: #1E3A5F !important;
     }
+    label[data-testid="stWidgetLabel"] p,
+    div[data-testid="stTextInput"] label p,
+    div[data-testid="stTextArea"] label p {
+        color: #CBD5E1 !important;
+        font-weight: 700;
+    }
     </style>
     """,
     unsafe_allow_html=True,
