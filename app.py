@@ -26,9 +26,14 @@ st.markdown(
             linear-gradient(135deg, #070B14 0%, #0B1220 100%);
         color: #F8FAFC;
     }
+    header[data-testid="stHeader"] {
+        background: transparent;
+    }
     .block-container {
         max-width: 880px;
-        padding-top: 2rem;
+        margin-left: auto;
+        margin-right: auto;
+        padding-top: 5rem;
         padding-bottom: 3rem;
     }
     #MainMenu, footer {
