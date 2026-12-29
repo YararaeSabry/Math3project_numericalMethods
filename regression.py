@@ -2,7 +2,7 @@ import math
 
 
 def r_squared(ys, predictions):
-    # R^2 بيقولنا الـ model مناسب للبيانات قد إيه، وكل ما يقرب من 1 يبقى أحسن.
+    # R^2 = 1 - SS_res / SS_tot, closer to 1 means a better fit
     y_mean = sum(ys) / len(ys)
     ss_tot = sum((y - y_mean) ** 2 for y in ys)
     ss_res = sum((ys[i] - predictions[i]) ** 2 for i in range(len(ys)))
@@ -12,21 +12,17 @@ def r_squared(ys, predictions):
 
 
 def linear_regression(xs, ys):
-    # Linear Regression بيجيب أحسن خط مستقيم y = a0 + a1*x للبيانات.
+    # y = a0 + a1*x, least squares: a1 = (n*Sxy - Sx*Sy) / (n*Sx2 - Sx^2)
     if len(xs) != len(ys) or len(xs) < 2:
         raise ValueError("x and y must have the same size, at least 2 points.")
-
     n = len(xs)
     sx = sum(xs)
     sy = sum(ys)
     sxx = sum(x * x for x in xs)
     sxy = sum(xs[i] * ys[i] for i in range(n))
-
     denominator = n * sxx - sx * sx
     if denominator == 0:
-        raise ValueError("Cannot fit a line because all x values are the same.")
-
-    # دي معادلات Least Squares لحساب الميل a1 والجزء الثابت a0.
+        raise ValueError("All x values are the same, cannot fit a line.")
     a1 = (n * sxy - sx * sy) / denominator
     a0 = (sy - a1 * sx) / n
     predictions = [a0 + a1 * x for x in xs]
@@ -34,10 +30,9 @@ def linear_regression(xs, ys):
 
 
 def exponential_regression(xs, ys):
-    # في الـ Exponential بناخد ln(y) عشان نحوّل المنحنى لعلاقة خطية.
+    # y = A*e^(b*x): take ln(y) to make it a straight line
     if any(y <= 0 for y in ys):
         raise ValueError("Exponential regression needs all y values > 0.")
-
     log_ys = [math.log(y) for y in ys]
     a0, b, _ = linear_regression(xs, log_ys)
     A = math.exp(a0)
@@ -45,35 +40,29 @@ def exponential_regression(xs, ys):
     return A, b, r_squared(ys, predictions)
 
 
-def solve_linear_system(A, b):
-    # دي دالة مساعدة لحل معادلات الـ Normal Equations في Quadratic Regression.
+def solve_system(A, b):
     n = len(b)
     M = [row[:] + [b[i]] for i, row in enumerate(A)]
-
     for col in range(n):
         pivot = max(range(col, n), key=lambda r: abs(M[r][col]))
         if abs(M[pivot][col]) < 1e-12:
             raise ValueError("The normal equations cannot be solved.")
         M[col], M[pivot] = M[pivot], M[col]
-
         pivot_value = M[col][col]
         for j in range(col, n + 1):
             M[col][j] /= pivot_value
-
         for r in range(n):
             if r != col:
                 factor = M[r][col]
                 for j in range(col, n + 1):
                     M[r][j] -= factor * M[col][j]
-
     return [M[i][n] for i in range(n)]
 
 
 def quadratic_regression(xs, ys):
-    # Quadratic Regression بيجيب منحنى y = a0 + a1*x + a2*x^2.
+    # y = a0 + a1*x + a2*x^2 from the normal equations
     if len(xs) != len(ys) or len(xs) < 3:
         raise ValueError("Quadratic regression needs at least 3 points.")
-
     n = len(xs)
     sx = sum(xs)
     sx2 = sum(x ** 2 for x in xs)
@@ -82,14 +71,7 @@ def quadratic_regression(xs, ys):
     sy = sum(ys)
     sxy = sum(xs[i] * ys[i] for i in range(n))
     sx2y = sum((xs[i] ** 2) * ys[i] for i in range(n))
-
-    # دي الـ Normal Equations اللي بنحلها عشان نجيب a0 و a1 و a2.
-    A = [
-        [n, sx, sx2],
-        [sx, sx2, sx3],
-        [sx2, sx3, sx4],
-    ]
-    b = [sy, sxy, sx2y]
-    a0, a1, a2 = solve_linear_system(A, b)
+    A = [[n, sx, sx2], [sx, sx2, sx3], [sx2, sx3, sx4]]
+    a0, a1, a2 = solve_system(A, [sy, sxy, sx2y])
     predictions = [a0 + a1 * x + a2 * x * x for x in xs]
     return a0, a1, a2, r_squared(ys, predictions)

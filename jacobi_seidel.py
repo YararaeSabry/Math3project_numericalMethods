@@ -1,26 +1,20 @@
-from helpers import should_stop
+from main import should_stop
 
 
 def check_system(A, b, x):
-    # بنتأكد إن أبعاد المصفوفة والمتجهات مظبوطة قبل ما نبدأ الحل.
     n = len(b)
-    if n == 0:
-        raise ValueError("Enter b first.")
-    if len(A) != n:
-        raise ValueError("Matrix A must have the same number of rows as b.")
-    for row in A:
-        if len(row) != n:
-            raise ValueError("Matrix A must be square.")
-    if len(x) != n:
-        raise ValueError("Initial guess x0 must have the same size as b.")
+    if len(A) != n or len(x) != n:
+        raise ValueError("A, b and x0 must have matching sizes.")
     for i in range(n):
+        if len(A[i]) != n:
+            raise ValueError("Matrix A must be square.")
         if A[i][i] == 0:
             raise ValueError("Diagonal elements must not be zero.")
     return n
 
 
-def system_residual(A, b, x):
-    # الـ residual بيقيس الحل الحالي بعيد قد إيه عن تحقيق Ax=b.
+def residual(A, b, x):
+    # max |Ax - b|: how far x is from solving the system
     worst = 0
     for i in range(len(b)):
         total = 0
@@ -30,61 +24,43 @@ def system_residual(A, b, x):
     return worst
 
 
-def jacobi(A, b, x, max_iterations, tol, mode):
-    # Jacobi بيحل Ax=b بالتكرار، وكل القيم الجديدة بتتحسب من القيم القديمة بس.
+def jacobi(A, b, x, max_iterations, tol, basis):
+    # x_i = (b_i - sum of A_ij * old x_j) / A_ii, old values only
     n = check_system(A, b, x)
     rows = []
-    used = 0
-
     for i in range(1, max_iterations + 1):
-        used = i
         new_x = x[:]
-
         for r in range(n):
             total = b[r]
             for c in range(n):
                 if c != r:
                     total -= A[r][c] * x[c]
             new_x[r] = total / A[r][r]
-
-        # الـ error هنا أكبر فرق بين الحل الجديد والحل القديم.
         error = max(abs(new_x[k] - x[k]) for k in range(n))
-        residual = system_residual(A, b, new_x)
         rows.append([i] + new_x[:] + [error])
-
         x = new_x
-        if should_stop(mode, i, max_iterations, error, residual, tol):
+        if should_stop(basis, i, max_iterations, error, residual(A, b, x), tol):
             break
+    return x, rows
 
-    return x, used, rows
 
-
-def gauss_seidel(A, b, x, max_iterations, tol, mode):
-    # Seidel شبه Jacobi، بس أول ما نحسب قيمة جديدة بنستخدمها فورًا.
+def gauss_seidel(A, b, x, max_iterations, tol, basis):
+    # Same formula as Jacobi, but use each new value at once
     n = check_system(A, b, x)
     rows = []
-    used = 0
-
     for i in range(1, max_iterations + 1):
-        used = i
         new_x = x[:]
-
         for r in range(n):
             total = b[r]
             for c in range(n):
-                # اللي اتحسب خلاص في نفس الـ iteration بنستخدم قيمته الجديدة.
                 if c < r:
                     total -= A[r][c] * new_x[c]
                 elif c > r:
                     total -= A[r][c] * x[c]
             new_x[r] = total / A[r][r]
-
         error = max(abs(new_x[k] - x[k]) for k in range(n))
-        residual = system_residual(A, b, new_x)
         rows.append([i] + new_x[:] + [error])
-
         x = new_x
-        if should_stop(mode, i, max_iterations, error, residual, tol):
+        if should_stop(basis, i, max_iterations, error, residual(A, b, x), tol):
             break
-
-    return x, used, rows
+    return x, rows

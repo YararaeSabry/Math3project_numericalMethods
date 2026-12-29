@@ -1,60 +1,40 @@
-from helpers import should_stop
+from main import should_stop
 
 
-def secant(f, x0, x1, max_iterations, tol, mode):
-    # Secant بتبدأ بتخمينين، وبتقرّب المشتقة بميل الخط بين آخر نقطتين.
+def secant(f, x0, x1, max_iterations, tol, basis):
+    # x = x1 - f(x1)(x1 - x0) / (f(x1) - f(x0))
     rows = []
     x = x1
-    used = 0
-
     for i in range(1, max_iterations + 1):
-        used = i
         f0 = f(x0)
         f1 = f(x1)
-
         if f1 - f0 == 0:
-            raise ValueError("Secant stopped because f(x1) - f(x0) = 0.")
-
-        # دي معادلة Secant نفسها، والـ error هو الفرق بين x الجديدة وآخر x.
+            raise ValueError("f(x1) - f(x0) = 0, cannot continue.")
         x = x1 - f1 * (x1 - x0) / (f1 - f0)
         fx = f(x)
         error = abs(x - x1)
         rows.append([i, x0, x1, x, fx, error])
-
-        if fx == 0 or should_stop(mode, i, max_iterations, error, fx, tol):
+        if fx == 0 or should_stop(basis, i, max_iterations, error, fx, tol):
             break
-
         x0 = x1
         x1 = x
+    return x, rows
 
-    return x, used, rows
 
-
-def modified_secant(f, x, delta, max_iterations, tol, mode):
-    # Modified Secant بتبدأ بتخمين واحد، ونعمل نقطة قريبة منه باستخدام delta.
-    if delta == 0:
-        raise ValueError("Delta must not be zero.")
-
+def modified_secant(f, x, delta, max_iterations, tol, basis):
+    # x_new = x - delta*x*f(x) / (f(x + delta*x) - f(x))
     rows = []
-    used = 0
-
     for i in range(1, max_iterations + 1):
-        used = i
         fx = f(x)
-        # step هي المسافة الصغيرة اللي بنبعد بيها عن x عشان نقدّر الميل.
         step = delta * x if x != 0 else delta
         denominator = f(x + step) - fx
-
         if denominator == 0:
-            raise ValueError("Modified Secant stopped because the denominator is zero.")
-
+            raise ValueError("Denominator is zero, cannot continue.")
         x_new = x - step * fx / denominator
         f_new = f(x_new)
         error = abs(x_new - x)
         rows.append([i, x, x_new, f_new, error])
-
         x = x_new
-        if f_new == 0 or should_stop(mode, i, max_iterations, error, f_new, tol):
+        if f_new == 0 or should_stop(basis, i, max_iterations, error, f_new, tol):
             break
-
-    return x, used, rows
+    return x, rows
