@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numerical Methods</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f4f6fb;margin:0;padding:24px;text-align:center}
+.card{background:#fff;max-width:680px;margin:auto;padding:24px;border-radius:16px;box-shadow:0 4px 20px #0002}
+label{display:inline-block;width:130px;text-align:left}
+input,select,textarea{width:300px;padding:7px;margin:4px;border:1px solid #bbb;border-radius:8px}
+textarea{height:80px;font-family:Consolas,monospace}
+button{background:#3b6fe0;color:#fff;border:0;padding:10px 34px;border-radius:10px;font-size:16px;cursor:pointer}
+pre{text-align:left;background:#f7f7f7;padding:14px;border-radius:10px;overflow-x:auto;font-size:13px}
+#hint{color:#777}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>Numerical Methods</h1>
+<select id="method" onchange="hint()">
+<option>Bisection</option><option>Secant</option><option>Modified Secant</option>
+<option>Newton-Raphson</option><option>Jacobi</option><option>Gauss-Seidel</option>
+<option>Linear Regression</option><option>Exponential Regression</option>
+<option>Quadratic Regression</option>
+</select>
+<p id="hint"></p>
+<label>f(x)</label><input id="fx" value="x^3 - x - 2"><br>
+<label>f'(x) optional</label><input id="dfx"><br>
+<label>Values</label><input id="values" value="1 2"><br>
+<label>Iterations</label><input id="iters" value="20"><br>
+<label>Tolerance</label><input id="tol" value="0.0001"><br>
+Stop by:
+<label style="width:auto"><input type="radio" name="basis" value="iterations" style="width:auto">Iterations</label>
+<label style="width:auto"><input type="radio" name="basis" value="error" checked style="width:auto">Error</label>
+<label style="width:auto"><input type="radio" name="basis" value="fx" style="width:auto">f(x) ~ 0</label><br>
+<textarea id="data">10 -1 2
+-1 11 -1
+2 -1 10
+6 25 -11
+0 0 0</textarea><br>
+<button onclick="solve()">Solve</button>
+<pre id="out"></pre>
+</div>
+<script>
+const HINTS={"Bisection":"Values: a  b","Secant":"Values: x0  x1",
+"Modified Secant":"Values: x0  delta","Newton-Raphson":"Values: x0",
+"Jacobi":"Data: A rows, then b, then x0","Gauss-Seidel":"Data: A rows, then b, then x0",
+"Linear Regression":"Data: x row, then y row",
+"Exponential Regression":"Data: x row, then y row",
+"Quadratic Regression":"Data: x row, then y row"};
+function hint(){document.getElementById("hint").textContent=HINTS[method.value];}
+hint();
+const num=id=>document.getElementById(id).value;
+function makeF(text){text=text.replaceAll("^","**");
+  return x=>Function("x","sin","cos","tan","exp","log","sqrt","abs","pi","e",
+    "return "+text)(x,Math.sin,Math.cos,Math.tan,Math.exp,Math.log,Math.sqrt,Math.abs,Math.PI,Math.E);}
+function nums(text){return text.replaceAll(","," ").split(/\s+/).filter(s=>s).map(Number);}
+function matrix(text){return text.split("\n").filter(s=>s.trim()).map(nums);}
+function stop(basis,i,max,error,fx,tol){
+  return i>=max||(basis==="error"&&error<=tol)||(basis==="fx"&&Math.abs(fx)<=tol);}
+function table(headers,rows){
+  let s=headers.map(h=>h.padStart(12)).join("  ")+"\n";
+  for(const row of rows)s+=row.map(v=>Number(v).toPrecision(8).padStart(12)).join("  ")+"\n";
+  return s;}
+function r2(ys,pred){const m=ys.reduce((a,b)=>a+b)/ys.length;
+  const tot=ys.reduce((s,y)=>s+(y-m)**2,0);
+  const res=ys.reduce((s,y,i)=>s+(y-pred[i])**2,0);
+  return tot?1-res/tot:0;}
+function linear(xs,ys){const n=xs.length,sx=xs.reduce((a,b)=>a+b),sy=ys.reduce((a,b)=>a+b);
+  const sxx=xs.reduce((s,x)=>s+x*x,0),sxy=xs.reduce((s,x,i)=>s+x*ys[i],0);
+  const a1=(n*sxy-sx*sy)/(n*sxx-sx*sx),a0=(sy-a1*sx)/n;
+  return[a0,a1,r2(ys,xs.map(x=>a0+a1*x))];}
+function solve(){
+  const name=method.value,max=+num("iters"),tol=+num("tol");
+  const basis=document.querySelector("input[name=basis]:checked").value;
+  const values=nums(num("values")),data=matrix(num("data"));
+  let text="";
+  try{
+    if(name==="Jacobi"||name==="Gauss-Seidel"){
+      const A=data.slice(0,-2),b=data[data.length-2];let x=data[data.length-1].slice();
+      const n=b.length,rows=[],seidel=name==="Gauss-Seidel";
+      for(let i=1;i<=max;i++){const nx=x.slice();
+        for(let r=0;r<n;r++){let total=b[r];
+          for(let c=0;c<n;c++)if(c!==r)total-=A[r][c]*((seidel&&c<r)?nx[c]:x[c]);
+          nx[r]=total/A[r][r];}
+        const error=Math.max(...nx.map((v,k)=>Math.abs(v-x[k])));
+        rows.push([i,...nx,error]);x=nx;
+        if(stop(basis,i,max,error,error,tol))break;}
+      text=name+"\n"+x.map((v,k)=>"x"+(k+1)+" = "+v.toPrecision(8)).join("  ")+"\n\n"+
+        table(["i",...x.map((_,k)=>"x"+(k+1)),"error"],rows);
+    }else if(name.includes("Regression")){
+      const xs=data[0],ys=data[1];let eq,R;
+      if(name==="Linear Regression"){const[a0,a1,r]=linear(xs,ys);eq=`y = ${a0} + ${a1} x`;R=r;}
+      else if(name==="Exponential Regression"){
+        const[a0,b,r]=linear(xs,ys.map(y=>Math.log(y)));const A=Math.exp(a0);
+        eq=`y = ${A} e^(${b} x)`;R=r2(ys,xs.map(x=>A*Math.exp(b*x)));}
+      else{const s=[0,1,2,3,4].map(p=>xs.reduce((t,x)=>t+x**p,0));
+        const M=[[xs.length,s[1],s[2],ys.reduce((a,b)=>a+b)],
+                 [s[1],s[2],s[3],xs.reduce((t,x,i)=>t+x*ys[i],0)],
+                 [s[2],s[3],s[4],xs.reduce((t,x,i)=>t+x*x*ys[i],0)]];
+        for(let c=0;c<3;c++){let p=c;for(let r=c;r<3;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;
+          [M[c],M[p]]=[M[p],M[c]];const pv=M[c][c];
+          for(let j=c;j<4;j++)M[c][j]/=pv;
+          for(let r=0;r<3;r++)if(r!==c){const f=M[r][c];
+            for(let j=c;j<4;j++)M[r][j]-=f*M[c][j];}}
+        const[a0,a1,a2]=[M[0][3],M[1][3],M[2][3]];
+        eq=`y = ${a0} + ${a1} x + ${a2} x^2`;R=r2(ys,xs.map(x=>a0+a1*x+a2*x*x));}
+      text=name+"\n"+eq+"\nR^2 = "+R;
+    }else{
+      const f=makeF(num("fx"));let root,rows=[],headers;
+      if(name==="Bisection"){let[a,b]=values,fa=f(a);headers=["i","a","b","xr","f(xr)","error"];
+        if(fa*f(b)>0)throw"f(a) and f(b) must have opposite signs.";
+        for(let i=1;i<=max;i++){root=(a+b)/2;const fx=f(root),error=(b-a)/2;
+          rows.push([i,a,b,root,fx,error]);
+          if(fx===0||stop(basis,i,max,error,fx,tol))break;
+          if(fa*fx<0)b=root;else{a=root;fa=fx;}}}
+      else if(name==="Secant"){let[x0,x1]=values;headers=["i","x0","x1","x","f(x)","error"];
+        for(let i=1;i<=max;i++){root=x1-f(x1)*(x1-x0)/(f(x1)-f(x0));
+          const fx=f(root),error=Math.abs(root-x1);rows.push([i,x0,x1,root,fx,error]);
+          if(fx===0||stop(basis,i,max,error,fx,tol))break;x0=x1;x1=root;}}
+      else if(name==="Modified Secant"){let[x,delta]=values;
+        headers=["i","x","x_new","f(x_new)","error"];
+        for(let i=1;i<=max;i++){const fx=f(x),step=x?delta*x:delta;
+          root=x-step*fx/(f(x+step)-fx);const fn=f(root),error=Math.abs(root-x);
+          rows.push([i,x,root,fn,error]);x=root;
+          if(fn===0||stop(basis,i,max,error,fn,tol))break;}}
+      else{let x=values[0];headers=["i","x","x_new","f(x_new)","error"];
+        const df=num("dfx").trim()?makeF(num("dfx")):null;
+        for(let i=1;i<=max;i++){const fx=f(x);
+          const dfx=df?df(x):(f(x+1e-6)-f(x-1e-6))/(2e-6);
+          root=x-fx/dfx;const fn=f(root),error=Math.abs(root-x);
+          rows.push([i,x,root,fn,error]);x=root;
+          if(fn===0||stop(basis,i,max,error,fn,tol))break;}}
+      text=name+"\nRoot = "+root+"\n\n"+table(headers,rows);
+    }
+  }catch(e){text="Error: "+e;}
+  document.getElementById("out").textContent=text;
+}
+</script>
+</body>
+</html>
