@@ -3,8 +3,6 @@ import math
 
 def make_function(text):
     text = text.strip().replace("^", "**")
-    if not text:
-        raise ValueError("Enter f(x) first.")
     names = {"sin": math.sin, "cos": math.cos, "tan": math.tan,
              "exp": math.exp, "log": math.log, "sqrt": math.sqrt,
              "abs": abs, "pi": math.pi, "e": math.e}
@@ -34,28 +32,17 @@ def should_stop(basis, iteration, max_iterations, error, fx, tol):
 
 
 def parse_numbers(text):
-    text = text.replace(",", " ").replace(";", " ")
-    return [float(part) for part in text.split()]
+    return [float(part) for part in text.replace(",", " ").split()]
 
 
 def parse_matrix(text):
-    rows = []
-    for line in text.splitlines():
-        if line.strip():
-            rows.append(parse_numbers(line))
-    return rows
+    return [parse_numbers(line) for line in text.splitlines() if line.strip()]
 
 
 def format_table(headers, rows):
-    text_rows = [[f"{value:.8g}" for value in row] for row in rows]
-    widths = [len(header) for header in headers]
-    for row in text_rows:
-        for i in range(len(headers)):
-            widths[i] = max(widths[i], len(row[i]))
-    lines = ["  ".join(headers[i].rjust(widths[i]) for i in range(len(headers)))]
-    lines.append("  ".join("-" * widths[i] for i in range(len(headers))))
-    for row in text_rows:
-        lines.append("  ".join(row[i].rjust(widths[i]) for i in range(len(headers))))
+    lines = ["  ".join(header.rjust(12) for header in headers)]
+    for row in rows:
+        lines.append("  ".join(f"{value:.8g}".rjust(12) for value in row))
     return "\n".join(lines)
 
 

@@ -24,8 +24,8 @@ HINTS = {"Bisection": "Values: a  b", "Secant": "Values: x0  x1",
 def run_ui():
     window = tk.Tk()
     window.title("Numerical Methods")
-
     tk.Label(window, text="Numerical Methods", font=("Arial", 16, "bold")).pack(pady=8)
+
     method = tk.StringVar(value="Bisection")
     box = ttk.Combobox(window, textvariable=method, values=METHODS,
                        state="readonly", width=28)
@@ -67,7 +67,6 @@ def run_ui():
             tol = float(fields["Tolerance"].get())
             values = parse_numbers(fields["Values"].get())
             data_rows = parse_matrix(data.get("1.0", tk.END))
-
             if name in ("Jacobi", "Gauss-Seidel"):
                 func = jacobi if name == "Jacobi" else gauss_seidel
                 x, rows = func(data_rows[:-2], data_rows[-2], data_rows[-1],
