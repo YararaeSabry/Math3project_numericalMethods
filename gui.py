@@ -32,7 +32,6 @@ def run_ui():
     box.pack()
     hint = tk.Label(window, text=HINTS["Bisection"], fg="gray")
     hint.pack(pady=4)
-    box.bind("<<ComboboxSelected>>", lambda e: hint.config(text=HINTS[method.get()]))
 
     fields = {}
     for label, default in [("f(x)", "x^3 - x - 2"), ("f'(x) optional", ""),
@@ -55,8 +54,24 @@ def run_ui():
         tk.Radiobutton(row, text=text, variable=basis, value=value).pack(side="left")
 
     data = tk.Text(window, width=56, height=5, font=("Consolas", 10))
-    data.insert("1.0", "10 -1 2\n-1 11 -1\n2 -1 10\n6 25 -11\n0 0 0")
     data.pack()
+    # Ready-made example data for each method, so Solve works at once.
+    EXAMPLES = {"Bisection": ("1 2", ""), "Secant": ("1 2", ""),
+                "Modified Secant": ("1 0.01", ""), "Newton-Raphson": ("1", ""),
+                "Jacobi": ("", "10 -1 2\n-1 11 -1\n2 -1 10\n6 25 -11\n0 0 0"),
+                "Gauss-Seidel": ("", "10 -1 2\n-1 11 -1\n2 -1 10\n6 25 -11\n0 0 0"),
+                "Linear Regression": ("", "1 2 3 4 5\n2 4 5 4 5"),
+                "Exponential Regression": ("", "0 1 2 3\n1 2.7 7.4 20.1"),
+                "Quadratic Regression": ("", "0 1 2 3 4\n1 2 5 10 17")}
+
+    def load_example(event=None):
+        values, rows = EXAMPLES[method.get()]
+        hint.config(text=HINTS[method.get()])
+        fields["Values"].delete(0, tk.END); fields["Values"].insert(0, values)
+        data.delete("1.0", tk.END); data.insert("1.0", rows)
+
+    box.bind("<<ComboboxSelected>>", load_example)
+    load_example()
     output = tk.Text(window, width=74, height=15, font=("Consolas", 10))
     output.pack(pady=6)
 
